@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>BlackBerry App World</title>
+<style type="text/css">
+/* Compatible con BBOS 6 (WebKit antiguo): sin flexbox, sin ES6, sin librerias externas */
+html,body{margin:0;padding:0;background:#000;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222}
+#app{width:100%;max-width:480px;margin:0 auto;background:#e9e9e9;min-height:360px;position:relative}
+#hdr{height:44px;background:#1a1a1a;background:-webkit-gradient(linear,0 0,0 100%,from(#4a4a4a),to(#111));border-bottom:1px solid #000;position:relative}
+#logo{position:absolute;left:8px;top:6px;color:#fff;font-weight:bold;font-size:17px;line-height:32px}
+#logo span{color:#ff9a1f}
+#logo .bb{display:inline-block;width:30px;height:30px;line-height:30px;background:#ff9a1f;color:#000;text-align:center;font-size:13px;margin-right:7px;-webkit-border-radius:6px;vertical-align:middle}
+#back{display:none;position:absolute;right:8px;top:7px;padding:0 12px;height:30px;line-height:30px;color:#fff;font-size:13px;background:#333;border:1px solid #666;-webkit-border-radius:4px}
+#search{padding:6px 8px;background:#cfcfcf;border-bottom:1px solid #999}
+#search input{width:68%;height:26px;border:1px solid #777;padding:0 6px;font-size:14px;-webkit-border-radius:3px;-webkit-appearance:none}
+#search .btn{display:inline-block;height:28px;line-height:28px;padding:0 12px;margin-left:4px;background:#555;color:#fff;font-size:13px;-webkit-border-radius:3px}
+#tabs{background:#2b2b2b;overflow:hidden;border-bottom:2px solid #ff9a1f}
+#tabs div{float:left;width:25%;text-align:center;line-height:32px;height:32px;color:#bbb;font-size:12px;font-weight:bold}
+#tabs div.on{background:#ff9a1f;color:#000}
+.item{padding:8px;border-bottom:1px solid #bdbdbd;background:#f7f7f7;overflow:hidden;min-height:48px;position:relative}
+.item:active{background:#ffd9a3}
+.ico{float:left;width:48px;height:48px;line-height:48px;text-align:center;color:#fff;font-weight:bold;font-size:24px;margin-right:10px;-webkit-border-radius:9px;border:1px solid rgba(0,0,0,.4)}
+.big{width:72px;height:72px;line-height:72px;font-size:38px;-webkit-border-radius:13px}
+.meta{margin-left:58px;margin-right:62px}
+.nm{font-weight:bold;font-size:14px;color:#111}
+.dv{font-size:11px;color:#666}
+.pr{position:absolute;right:8px;top:14px;font-size:11px;font-weight:bold;color:#fff;background:#3a8a2a;padding:3px 7px;-webkit-border-radius:3px}
+.cat{padding:14px 10px;border-bottom:1px solid #bdbdbd;background:#f7f7f7;font-size:16px;font-weight:bold}
+.cat span{float:right;color:#999}
+.cat small{font-weight:normal;font-size:11px;color:#777;margin-left:6px}
+.sec{background:#bbb;color:#333;font-size:11px;font-weight:bold;padding:4px 8px;text-transform:uppercase}
+#det{padding:10px}
+#det .top{overflow:hidden;margin-bottom:8px}
+#det .meta{margin-left:84px;margin-right:0}
+.dl{display:block;text-align:center;height:36px;line-height:36px;font-size:15px;font-weight:bold;color:#fff;text-decoration:none;background:#3a8a2a;border:1px solid #1f5a14;-webkit-border-radius:4px;margin:8px 0}
+.dl.alt{background:#0a5da8;border-color:#063d70}
+.desc{font-size:13px;line-height:17px;color:#333}
+.more{padding:12px;text-align:center;font-weight:bold;font-size:14px;background:#d6d6d6;color:#333;border-bottom:1px solid #aaa}
+.warn{margin:8px 0;padding:8px;background:#fff4d6;border:1px solid #e0b64a;font-size:12px;color:#5a4300;-webkit-border-radius:3px}
+.empty{padding:30px;text-align:center;color:#666}
+#foot{padding:8px;text-align:center;font-size:10px;color:#777}
+#foot a{color:#555}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hdr"><div id="logo"><span class="bb">BB</span>App <span>World</span></div><div id="back">« Atras</div></div>
+  <div id="search"><input id="q" type="text" placeholder="Buscar apps..."><span class="btn" id="go">Buscar</span></div>
+  <div id="tabs"><div id="t0" class="on">Destacadas</div><div id="t1">Juegos</div><div id="t2">Apps</div><div id="t3">Categorias</div></div>
+  <div id="main"></div>
+  <div id="foot">Recreacion no oficial. Catalogo basado en el archivo de <a href="https://archive.lunar-project.org/">Lunar Project</a>. BlackBerry es marca de RIM/BlackBerry Ltd.</div>
+</div>
+<script type="text/javascript">
+(function(){
+var BASE="https://archive.lunar-project.org/BlackBerry%20OS/";
+var apps=[];
+function enc(s){return encodeURIComponent(s).replace(/'/g,"%27").replace(/\(/g,"%28").replace(/\)/g,"%29");}
+var PAL=["#3b5998","#2aa8d8","#4a8f3c","#2ca84a","#cc1a1a","#7a2a9a","#1d6fb8","#e67a00","#c2371f","#1a7fd4","#555","#d4731a","#0a7a6a","#8a5a2a","#a02a60","#3a4a8a"];
+function hash(s){var h=0,i;for(i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))%100003;}return h;}
+// add(categoria, tipoPrincipal, ruta, "Nombre" o "Nombre~tamano" (archivo suelto))
+function add(cat,grp,path,list){
+ var i,e,nm,sz,isF;
+ for(i=0;i<list.length;i++){
+  e=list[i];nm=e;sz="";isF=false;
+  if(e.indexOf("~")>-1){nm=e.split("~")[0];sz=e.split("~")[1];isF=true;}
+  var clean=nm.replace(/\.(cod|rar|zip)$/i,"").replace(/_/g," ");
+  var ch=clean.replace(/[^A-Za-z0-9]/g,"").charAt(0).toUpperCase()||"?";
+  apps.push({id:apps.length,n:clean,c:cat,g:grp,sz:sz,f:isF,u:BASE+path+enc(nm)+(isF?"":"/"),col:PAL[hash(nm)%PAL.length],l:ch,feat:false,fo:path});
+ }
+}
+add("Juegos","juego","Games/",["Aces of the Luftwaffe 2","Age of Empires 3","Angry Hunter","AngryFarm 1.0.86","Arcadius [BBOS 6]","Arkanoid DX","Arkanoid Evolution","Art of War 2","Asphalt 4","Asphalt 6","Asphalt Nitro","Assassin's Creed 2","Atari-Asteroids_1","Bejeweled","BombSweeper","Bubble Bobble Evolution [BBOS 6]","Call of Duty MW - Force Recon","Castlevania Order Of Shadows [BBOS 6]","CrashNBurn","Danger Dash 2","Delta Force","Diamond Islands","Diamond Twister 2","Diner Dash 2 [Bold]","Dog Plumber","DoodleFit","Dots 1.2","Dragon Mania","Fidget Spinner","Final Fantasy [BBOS 6]","Flap Bird","Galazer Deluxe [BlackBerry Bold 9900]","Gangsta Rio - City Of Saints [BBOS 6]","Katamari Mobile","Kingdoms and Lords","Klondike [480x360]","LearnToFly","Marble Madness (bold)","N.O.V.A.","N.O.V.A. 3","Pacman","Pinball","Pokemon Yellow","Restaurant Tycoon","Sim City Deluxe","Snake Deluxe","Spider Man - Ultimate Power","Spore","Sudoku [480x360]","Tank Ace 1944","Tetris","Tetris Blockout (90xx)","Texas Hold'Em King 2 [480x360]","The Sim 3","Total Conquest","Tower Bloxx","Townsmen6","Worms2","Zombie Walk",
+"blackberry_2048.cod~75k","cup_bomberman_480x360.cod~2133k","fifa14.cod~2192k","Need for Speed Shift (9700).zip~495k","NOVA_BB_9700_9780_217.rar~1614k","PACMANChampionshipEdition.cod~952k","PlantsvsZombies.cod~2278k","RidgeRacerD.cod~1890k","solitaire.cod~914k","Super KO Boxing 2.zip~493k","TetrisRevolution.cod~697k","TheSimpsonsArcadeGam.cod~976k","Threes2048_BB_Free.cod~341k","Tower Bloxx.zip~155k"]);
+add("Internet y social","app","Apps/Internet/",["2go Messenger","AOL Instant Messenger","BBSSH [BlackBerry SSH]","BlueChat for Java [Bluetooth Chat Room]","CrackBerry","Discord","Email++","Facebook","FourSquare","Gmail","Google Talk","Hookt Messenger","IM All-In-One Messenger for BlackBerry","LinkedIn","LogicMail","MobileVOIP","MySpace","NewsZ","OTA Loader","RDM+ [Remote Desktop for Mobiles+]","RSSReader","Skype [BlackBerry OS 4]","SmartMail","Tapatalk v1.4.5 [BB OS5]","TuneIn","Twitter","UberSocial for Twitter & Facebook","WeChat","Windows Live Messenger","Wordpress Torch OS7","Yahoo Messenger","Zello"]);
+add("Utilidades","app","Apps/Utilities/",["Advanced Call Blocker","Autolock","Backlight On","BatteryWatch_OS5","BB Battery Enhancer","BB FileScout","BB Notepad","BeamExplorer [OS5 & OS6]","BerryTorch","BlackBerry Translator","BrightBerry","Circle Calculator 1.0.1","ContactsExporter","ContactsToCSV","Documents To Go","Flashlight Apps","FlipSide","Google Maps","HoneyDew Synchronized Todo List","KeepLightOn","MemoryBooster","Menu+","Music Timer 1.1.0","OptionPlus 1.4.0 [OS5+]","Quick QR Code Scanner & Generator","QuickApps","QuickWheel","Rock File Manager","Screenshot Apps","Simple Calculator","SmartBBattery","Special Character Picker","The Weather Channel","TinyAlarm_v2.0.6","Torch","Unit Converter Pro","WeatherApp","WeatherClock","What's Running In My Phone?","LunarCalendar.cod~38k","bbinfo.cod~283k","databackup.cod~369k","Charger_Alarm_Blackberry.cod~212k"]);
+add("Multimedia","app","Apps/Multimedia/",["BerryTunes","Deezer","iSilo","JTube YouTube Client","Kindle","Nobex Radio","Photo Editor","Photo Editor Ultimate 2","Photo Studio Editor","Player For YouTube 1.3.8","Podcasts 1.6.0.8 [BlackBerry OS 7]","Podtrapper","Shazam","Spotify","Xplayer"]);
+var FEAT=["Facebook","Twitter","Google Maps","Bejeweled","Tetris","Shazam","Documents To Go","Discord","Kindle","Spotify","Asphalt 6","N.O.V.A. 3","Pacman","Zello","Gmail","Torch"];
+(function(){var i,j;for(i=0;i<apps.length;i++){for(j=0;j<FEAT.length;j++){if(apps[i].n==FEAT[j]&&!apps[i].f){apps[i].feat=true;}}}})();
+var cats=["Juegos","Internet y social","Utilidades","Multimedia"];
+var PS=20,stack=[],st=null;
+var main=document.getElementById("main"),back=document.getElementById("back");
+function setTabUI(i){var k;for(k=0;k<4;k++){document.getElementById("t"+k).className=(k===i?"on":"");}}
+function compat(a){
+ var n=a.n,t=[];
+ if(/BBOS ?6|OS6/i.test(n)){t.push("Indica compatibilidad con BBOS 6");}
+ if(/OS ?7/i.test(n)){t.push("Indica BlackBerry OS 7");}
+ if(/OS ?5/i.test(n)){t.push("Indica BlackBerry OS 5");}
+ if(/OS ?4/i.test(n)){t.push("Indica BlackBerry OS 4 (puede no funcionar en el 9700)");}
+ if(/9900/.test(n)){t.push("Indica Bold 9900");}
+ if(/480x360|9700|bold/i.test(n)){t.push("Menciona pantalla o modelo compatible con el Bold");}
+ return t.length?t.join(". ")+".":"Compatibilidad no especificada: probala en tu 9700.";
+}
+function row(a){
+ return '<div class="item" data-id="'+a.id+'"><div class="ico" style="background:'+a.col+'">'+a.l+'</div><div class="meta"><div class="nm">'+a.n+'</div><div class="dv">'+a.c+(a.f?' · archivo '+a.sz:' · carpeta')+'</div></div><div class="pr">Ver</div></div>';
+}
+function list(arr,title,kind,arg,page){
+ var h='<div class="sec">'+title+' ('+arr.length+')</div>',i,end=Math.min(arr.length,page*PS);
+ if(!arr.length){h+='<div class="empty">No se encontraron aplicaciones.</div>';}
+ for(i=0;i<end;i++){h+=row(arr[i]);}
+ if(end<arr.length){h+='<div class="more" data-more="1">Ver mas ('+(arr.length-end)+' restantes)</div>';}
+ main.innerHTML=h;
+}
+function filt(fn){var o=[],i;for(i=0;i<apps.length;i++){if(fn(apps[i])){o.push(apps[i]);}}return o;}
+function render(s,keepScroll){
+ st=s;var y=window.pageYOffset||0;
+ back.style.display=stack.length?"block":"none";
+ if(s.v==="tab"){
+  setTabUI(s.t);
+  if(s.t===0){list(filt(function(a){return a.feat;}),"Destacadas de la semana","tab",0,s.p);}
+  else if(s.t===1){list(filt(function(a){return a.g==="juego";}),"Juegos","tab",1,s.p);}
+  else if(s.t===2){list(filt(function(a){return a.g==="app";}),"Aplicaciones","tab",2,s.p);}
+  else{
+   var h='<div class="sec">Categorias</div>',j,n;
+   for(j=0;j<cats.length;j++){n=filt(function(a){return a.c===cats[j];}).length;h+='<div class="cat" data-cat="'+cats[j]+'">'+cats[j]+'<small>('+n+')</small><span>›</span></div>';}
+   main.innerHTML=h;
+  }
+ } else if(s.v==="cat"){
+  list(filt(function(a){return a.c===s.c;}),s.c,"cat",s.c,s.p);
+ } else if(s.v==="search"){
+  setTabUI(-1);
+  var q=s.q;
+  list(filt(function(a){return (a.n+" "+a.c).toLowerCase().indexOf(q)>-1;}),'Resultados: "'+q+'"',"search",q,s.p);
+ } else if(s.v==="det"){
+  detail(apps[s.id]);
+ }
+ window.scrollTo(0,keepScroll?y:0);
+}
+function detail(a){
+ var h='<div id="det"><div class="top"><div class="ico big" style="background:'+a.col+'">'+a.l+'</div><div class="meta"><div class="nm" style="font-size:17px">'+a.n+'</div><div class="dv">Fuente: Lunar Project</div><div class="dv">Categoria: '+a.c+'</div><div class="dv">'+(a.f?'Archivo suelto · '+a.sz:'Carpeta con los archivos de instalacion')+'</div></div></div>';
+ h+='<a class="dl" href="'+a.u+'">'+(a.f?'Descargar archivo':'Abrir carpeta de descarga')+'</a>';
+ h+='<div class="sec" style="margin:0 -10px 6px">Descripcion</div><p class="desc">'+(a.f?'Archivo de instalacion preservado en el archivo de Lunar Project. Al tocar el boton, el navegador lo descarga.':'Esta carpeta del archivo de Lunar Project contiene los instaladores (.cod / .jad) y, si existen, notas del paquete. Entra y elegi el archivo adecuado para tu Bold 9700.')+'</p>';
+ h+='<div class="sec" style="margin:0 -10px 6px">Compatibilidad</div><div class="desc">'+compat(a)+'</div>';
+ h+='<div class="warn">Es software antiguo de terceros: no hay verificacion de compatibilidad ni de seguridad. Instalalo bajo tu responsabilidad.</div>';
+ if(!a.f){h+='<a class="dl alt" href="'+BASE+a.fo+'">Ver toda la categoria en el archivo</a>';}
+ h+='</div>';
+ main.innerHTML=h;
+}
+function go(s){stack.push(st);render(s,false);}
+function setTab(i){stack=[];render({v:"tab",t:i,p:1},false);}
+function goBack(){if(stack.length){render(stack.pop(),true);}}
+function doSearch(){
+ var q=document.getElementById("q").value.toLowerCase().replace(/^\s+|\s+$/g,"");
+ if(!q){return;}
+ if(st&&st.v==="search"){st={v:"search",q:q,p:1};render(st,false);return;}
+ go({v:"search",q:q,p:1});
+}
+function find(el,attr){while(el&&el!==document){if(el.getAttribute&&el.getAttribute(attr)!==null){return el;}el=el.parentNode;}return null;}
+document.getElementById("app").onclick=function(e){
+ e=e||window.event;var el=e.target||e.srcElement,x;
+ if(el.tagName==="A"){return true;}
+ if(el.id==="back"){goBack();return;}
+ if(el.id==="go"){doSearch();return;}
+ if(el.id&&el.id.length===2&&el.id.charAt(0)==="t"){setTab(parseInt(el.id.charAt(1),10));return;}
+ x=find(el,"data-more");if(x){st.p=st.p+1;render(st,true);return;}
+ x=find(el,"data-id");if(x){go({v:"det",id:parseInt(x.getAttribute("data-id"),10)});return;}
+ x=find(el,"data-cat");if(x){go({v:"cat",c:x.getAttribute("data-cat"),p:1});return;}
+};
+document.getElementById("q").onkeydown=function(e){e=e||window.event;if(e.keyCode===13){doSearch();return false;}};
+setTab(0);
+})();
+</script>
+</body>
+</html>
